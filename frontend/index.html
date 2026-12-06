@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>SmartDay AI — AI-Based Personal Assistant Using Intelligent Agents</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Toast Notification Container for In-App Popups -->
+  <div id="toast-container" class="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- AUTH VIEW CONTAINER (Login / Register / Forgot Password) -->
+  <div id="auth-view" class="auth-wrapper" style="display: none;">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-logo">
+          <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            <circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity="0.15"/>
+          </svg>
+          <span class="brand-name">SmartDay<span class="brand-badge">AI</span></span>
+        </div>
+        <p class="auth-tagline" id="auth-subtitle">Autonomous rule-based personal assistant</p>
+      </div>
+
+      <!-- Alert box inside auth -->
+      <div id="auth-alert" class="auth-alert" style="display: none;"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="auth-form" autocomplete="on">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <div class="input-icon-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" id="login-email" name="email" placeholder="name@company.com" required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="login-password">Password</label>
+            <a href="#" id="link-forgot-pw" class="form-link">Forgot password?</a>
+          </div>
+          <div class="input-icon-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="login-password" name="password" placeholder="••••••••" required autocomplete="current-password">
+            <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('login-password', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+              <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="login-remember" name="remember_me">
+            <span>Remember me for 30 days</span>
+          </label>
+        </div>
+
+        <button type="submit" id="btn-login" class="btn-primary btn-block">
+          <span class="btn-text">Sign In</span>
+          <span class="spinner" style="display: none;"></span>
+        </button>
+
+        <div class="auth-footer">
+          Don't have an account? <a href="#" id="link-go-register" class="form-link-strong">Create one now</a>
+        </div>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="register-form" class="auth-form" style="display: none;" autocomplete="on">
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <div class="input-icon-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="reg-name" name="full_name" placeholder="Alex Morgan" required autocomplete="name">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <div class="input-icon-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" id="reg-email" name="email" placeholder="name@company.com" required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <div class="input-icon-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="reg-password" name="password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
+            <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('reg-password', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+              <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <!-- Password Strength Indicator -->
+          <div class="pw-strength-wrap">
+            <div class="pw-strength-bar"><div id="pw-strength-fill" class="pw-strength-fill"></div></div>
+            <span id="pw-strength-text" class="pw-strength-text">Enter password</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-confirm-password">Confirm Password</label>
+          <div class="input-icon-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="reg-confirm-password" name="confirm_password" placeholder="Repeat password" required minlength="6" autocomplete="new-password">
+            <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('reg-confirm-password', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+              <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-register" class="btn-primary btn-block">
+          <span class="btn-text">Create Free Account</span>
+          <span class="spinner" style="display: none;"></span>
+        </button>
+
+        <div class="auth-footer">
+          Already have an account? <a href="#" id="link-go-login" class="form-link-strong">Log in</a>
+        </div>
+      </form>
+
+      <!-- FORGOT PASSWORD FORM -->
+      <form id="forgot-form" class="auth-form" style="display: none;">
+        <p class="auth-desc">Enter your account email to generate a secure recovery token.</p>
+        <div class="form-group">
+          <label for="forgot-email">Account Email</label>
+          <div class="input-icon-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" id="forgot-email" name="email" placeholder="name@company.com" required>
+          </div>
+        </div>
+
+        <div id="reset-token-box" class="reset-token-box" style="display: none;">
+          <p class="reset-note" id="reset-notice"></p>
+          <label>Your Reset Token:</label>
+          <input type="text" id="generated-token" readonly class="token-input">
+          <div class="form-group" style="margin-top: 10px;">
+            <label for="reset-new-pw">New Password</label>
+            <input type="password" id="reset-new-pw" placeholder="At least 6 characters" minlength="6">
+          </div>
+          <button type="button" id="btn-submit-reset" class="btn-primary btn-block">Save New Password</button>
+        </div>
+
+        <button type="submit" id="btn-forgot-req" class="btn-primary btn-block">
+          <span class="btn-text">Generate Recovery Token</span>
+          <span class="spinner" style="display: none;"></span>
+        </button>
+
+        <div class="auth-footer">
+          Remember your password? <a href="#" id="link-forgot-to-login" class="form-link-strong">Back to login</a>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+
+  <!-- MAIN APPLICATION LAYOUT (When authenticated) -->
+  <div id="app-layout" class="app-layout" style="display: none;">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          <circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity="0.15"/>
+        </svg>
+        <span class="brand-text">SmartDay<span class="brand-sub">AI</span></span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="tasks" onclick="switchView('tasks')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Tasks</span>
+        </button>
+
+        <button class="nav-item" data-view="scheduler" onclick="switchView('scheduler')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Smart Scheduler</span>
+        </button>
+
+        <button class="nav-item" data-view="assistant" onclick="switchView('assistant')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>AI Assistant</span>
+          <span class="pill-badge">7 Agents</span>
+        </button>
+
+        <button class="nav-item" data-view="analytics" onclick="switchView('analytics')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Analytics</span>
+        </button>
+
+        <button class="nav-item" data-view="notifications" onclick="switchView('notifications')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notifications</span>
+          <span id="sidebar-notif-badge" class="notif-count-badge" style="display: none;">0</span>
+        </button>
+
+        <button class="nav-item" data-view="settings" onclick="switchView('settings')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-item btn-logout" onclick="handleLogout()">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN BODY -->
+    <div class="main-wrapper">
+
+      <!-- TOP HEADER -->
+      <header class="app-header">
+        <div class="header-left">
+          <button id="mobile-menu-toggle" class="btn-icon mobile-only" onclick="toggleSidebar()" aria-label="Toggle Navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="header-titles">
+            <h1 id="page-title" class="page-title">Dashboard</h1>
+            <span id="clock" class="header-clock"></span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Quick Add Task Button -->
+          <button class="btn-primary btn-sm btn-quick-add" onclick="openAddTaskModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="btn-svg"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Task</span>
+          </button>
+
+          <!-- Notification Bell -->
+          <div class="notif-dropdown-wrap">
+            <button id="notif-bell-btn" class="btn-icon notif-bell" onclick="toggleNotifDropdown()" title="Notifications" aria-label="Notifications">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="header-notif-badge" class="header-badge" style="display: none;">0</span>
+            </button>
+            <div id="notif-dropdown" class="notif-dropdown-menu" style="display: none;">
+              <div class="dropdown-header">
+                <h3>Notifications</h3>
+                <button class="btn-link-sm" onclick="markAllNotificationsRead()">Mark all read</button>
+              </div>
+              <div id="dropdown-notif-list" class="dropdown-notif-list"></div>
+              <div class="dropdown-footer">
+                <button class="btn-link-sm" onclick="switchView('notifications'); toggleNotifDropdown(false);">View All Notifications</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Profile Pill -->
+          <div class="user-pill-wrap">
+            <button class="user-pill" onclick="toggleUserDropdown()">
+              <div class="avatar-circle" id="user-avatar">A</div>
+              <span class="user-name" id="header-user-name">User</span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="user-dropdown" class="user-dropdown-menu" style="display: none;">
+              <div class="user-dropdown-info">
+                <strong id="dropdown-name">Alex</strong>
+                <small id="dropdown-email">alex@example.com</small>
+              </div>
+              <hr class="dropdown-divider">
+              <button class="dropdown-item" onclick="switchView('settings'); toggleUserDropdown(false);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Settings & Profile</span>
+              </button>
+              <button class="dropdown-item text-danger" onclick="handleLogout()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Log Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENT PANELS -->
+      <main class="app-content">
+
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="content-view active">
+          <!-- Overdue Alert Banner -->
+          <div id="overdue-banner" class="banner-alert banner-danger" style="display: none;">
+            <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div class="banner-body">
+              <strong>Action Required:</strong> You have overdue tasks. The Priority Agent has automatically escalated them to the top of your schedule.
+            </div>
+            <button class="btn-sm btn-outline-danger" onclick="switchView('tasks', 'overdue')">View Overdue</button>
+          </div>
+
+          <!-- Browser Push Notification Permission Prompt Banner -->
+          <div id="browser-perm-banner" class="banner-alert banner-info" style="display: none;">
+            <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <div class="banner-body">
+              <strong>Enable System Push Reminders:</strong> Receive real Windows &amp; Android notifications for deadlines and scheduled tasks even when this webpage is closed.
+            </div>
+            <button class="btn-sm btn-primary" onclick="enablePushNotifications()">Enable Notifications</button>
+            <button class="btn-icon-sm" onclick="dismissPermBanner()" title="Dismiss">&times;</button>
+          </div>
+
+          <!-- KPI STAT CARDS -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              </div>
+              <div class="kpi-info">
+                <span class="kpi-label">Total Tasks</span>
+                <span class="kpi-value" id="kpi-total">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="kpi-info">
+                <span class="kpi-label">Pending</span>
+                <span class="kpi-value" id="kpi-pending">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div class="kpi-info">
+                <span class="kpi-label">Completed</span>
+                <span class="kpi-value" id="kpi-completed">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+              <div class="kpi-info">
+                <span class="kpi-label">Due Today</span>
+                <span class="kpi-value" id="kpi-due-today">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <div class="kpi-info">
+                <span class="kpi-label">Overdue</span>
+                <span class="kpi-value text-danger" id="kpi-overdue">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-cyan">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+              </div>
+              <div class="kpi-info">
+                <span class="kpi-label">Completion Rate</span>
+                <span class="kpi-value" id="kpi-rate">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Alerts generated by Reminder Agent -->
+          <div id="alerts-container" class="alerts-container"></div>
+
+          <!-- 2-COLUMN MAIN DASHBOARD GRID -->
+          <div class="dashboard-grid">
+            <!-- Left Column: Priority Ranked Tasks -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Priority Ranked Queue</h2>
+                  <p class="panel-sub">Autonomous multi-factor ranking by Priority & Deadline Agents</p>
+                </div>
+                <button class="btn-sm btn-outline" onclick="switchView('tasks')">View All</button>
+              </div>
+              <div class="panel-body">
+                <ul id="ranked-list" class="task-ranked-list"></ul>
+              </div>
+            </div>
+
+            <!-- Right Column: Today's Optimized Plan & Conflicts -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Today's Smart Schedule</h2>
+                  <p class="panel-sub">Placed in earliest free slot by Scheduler Agent (08:00–20:00)</p>
+                </div>
+                <button class="btn-sm btn-outline" onclick="switchView('scheduler')">Open Scheduler</button>
+              </div>
+              <div class="panel-body">
+                <div id="conflicts-box" class="conflicts-box" style="display: none;"></div>
+                <ul id="today-plan-list" class="plan-timeline-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 2. TASKS MANAGEMENT VIEW -->
+        <section id="view-tasks" class="content-view">
+          <div class="view-header-bar">
+            <div class="filter-tabs">
+              <button class="tab-btn active" data-filter="all" onclick="filterTasks('all')">All Tasks</button>
+              <button class="tab-btn" data-filter="pending" onclick="filterTasks('pending')">Pending</button>
+              <button class="tab-btn" data-filter="done" onclick="filterTasks('done')">Completed</button>
+              <button class="tab-btn" data-filter="overdue" onclick="filterTasks('overdue')">Overdue</button>
+              <button class="tab-btn" data-filter="high" onclick="filterTasks('high')">High Priority</button>
+            </div>
+            <div class="view-actions">
+              <input type="text" id="task-search-input" class="search-input" placeholder="Search tasks..." oninput="handleTaskSearch()">
+              <button class="btn-primary" onclick="openAddTaskModal()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="btn-svg"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>New Task</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-card full-width">
+            <div id="tasks-table-container" class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Task Title & Details</th>
+                    <th>Priority</th>
+                    <th>Deadline</th>
+                    <th>Duration</th>
+                    <th>Fixed Slot</th>
+                    <th>Reminder</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tasks-tbody"></tbody>
+              </table>
+              <div id="tasks-empty-state" class="empty-state" style="display: none;">
+                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="11" y2="17"/></svg>
+                <h3>No tasks found</h3>
+                <p>Add a new task or adjust your active filter criteria.</p>
+                <button class="btn-primary btn-sm" onclick="openAddTaskModal()">Create Task</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 3. SMART SCHEDULER VIEW -->
+        <section id="view-scheduler" class="content-view">
+          <div class="panel-card full-width">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Autonomous Schedule & Conflict Analysis</h2>
+                <p class="panel-sub">Fixed-time events are locked first. Ranked flexible tasks occupy the earliest free work-hour slot.</p>
+              </div>
+              <button class="btn-primary btn-sm" onclick="openAddTaskModal()">+ Schedule Event</button>
+            </div>
+
+            <!-- Conflicts Section if any -->
+            <div id="scheduler-conflicts-container" class="scheduler-conflicts-container"></div>
+
+            <!-- Timeline visualization -->
+            <div class="timeline-visual-card">
+              <div class="timeline-header-meta">
+                <span>Working Window: <strong id="sched-work-hours">08:00 - 20:00</strong></span>
+                <div class="legend-items">
+                  <span class="legend-badge legend-fixed"><span class="dot"></span> Fixed Event</span>
+                  <span class="legend-badge legend-ranked"><span class="dot"></span> Flexible Ranked</span>
+                  <span class="legend-badge legend-done"><span class="dot"></span> Completed</span>
+                  <span class="legend-badge legend-conflict"><span class="dot"></span> Conflict</span>
+                </div>
+              </div>
+              <div id="scheduler-timeline-items" class="timeline-items-grid"></div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 4. AI ASSISTANT VIEW -->
+        <section id="view-assistant" class="content-view">
+          <div class="assistant-layout">
+            <!-- Chat Window -->
+            <div class="chat-card">
+              <div class="chat-header">
+                <div class="chat-agent-info">
+                  <div class="agent-avatar">AI</div>
+                  <div>
+                    <h3 class="agent-name">SmartDay Copilot</h3>
+                    <p class="agent-status"><span class="status-dot"></span> Powered by 7 Intelligent Rule-Based Agents</p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="chat-messages" class="chat-messages">
+                <div class="chat-bubble bubble-ai">
+                  <div class="bubble-content">
+                    <p>Hello! I am your <strong>SmartDay AI Assistant</strong>. I coordinate with our 6 backend agents to keep your schedule optimized, resolve conflicts, and alert you before deadlines.</p>
+                    <p>How can I assist you right now?</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick prompt chips -->
+              <div class="quick-prompts-bar">
+                <button class="prompt-chip" onclick="sendChatPrompt('What should I do next?')">🎯 What should I do next?</button>
+                <button class="prompt-chip" onclick="sendChatPrompt('Are there any schedule conflicts today?')">⚠️ Check conflicts</button>
+                <button class="prompt-chip" onclick="sendChatPrompt('Show my today plan')">📅 Show today's plan</button>
+                <button class="prompt-chip" onclick="sendChatPrompt('Do I have any overdue tasks?')">🚨 Check overdue</button>
+                <button class="prompt-chip" onclick="sendChatPrompt('How does priority scoring work?')">🧠 How does scoring work?</button>
+              </div>
+
+              <!-- Chat Input Form -->
+              <form id="chat-form" class="chat-input-bar">
+                <input type="text" id="chat-input" placeholder="Ask about tasks, conflicts, scheduling..." autocomplete="off" required>
+                <button type="submit" id="btn-send-chat" class="btn-primary btn-chat-send">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              </form>
+            </div>
+
+            <!-- Agent Explanation Sidebar -->
+            <div class="agent-info-card">
+              <h3 class="panel-title">Intelligent Agent Architecture</h3>
+              <p class="panel-sub">Offline rule-based intelligence with zero paid APIs.</p>
+
+              <div class="agent-accordion">
+                <div class="agent-badge-item">
+                  <div class="agent-badge-title">
+                    <span class="agent-num">1</span>
+                    <strong>Task Agent</strong>
+                  </div>
+                  <p class="agent-badge-desc">Cleans titles, validates durations, and warns of missing deadlines.</p>
+                </div>
+
+                <div class="agent-badge-item">
+                  <div class="agent-badge-title">
+                    <span class="agent-num">2</span>
+                    <strong>Deadline Agent</strong>
+                  </div>
+                  <p class="agent-badge-desc">Categorizes tasks: Overdue, Due Today, Upcoming, or No Deadline.</p>
+                </div>
+
+                <div class="agent-badge-item">
+                  <div class="agent-badge-title">
+                    <span class="agent-num">3</span>
+                    <strong>Priority Agent</strong>
+                  </div>
+                  <p class="agent-badge-desc">Calculates: <code>Priority × 10 + Urgency Bonus</code>. Solves ties by deadline, duration, and creation order.</p>
+                </div>
+
+                <div class="agent-badge-item">
+                  <div class="agent-badge-title">
+                    <span class="agent-num">4</span>
+                    <strong>Conflict Agent</strong>
+                  </div>
+                  <p class="agent-badge-desc">Detects temporal overlaps between fixed-time meetings or assignments.</p>
+                </div>
+
+                <div class="agent-badge-item">
+                  <div class="agent-badge-title">
+                    <span class="agent-num">5</span>
+                    <strong>Scheduler Agent</strong>
+                  </div>
+                  <p class="agent-badge-desc">Allocates fixed events first, then arranges flexible ranked tasks into free work hours.</p>
+                </div>
+
+                <div class="agent-badge-item">
+                  <div class="agent-badge-title">
+                    <span class="agent-num">6</span>
+                    <strong>Reminder Agent</strong>
+                  </div>
+                  <p class="agent-badge-desc">Triggers in-app popups, Web Audio chimes, and background Web Push alerts before deadlines and start times.</p>
+                </div>
+
+                <div class="agent-badge-item">
+                  <div class="agent-badge-title">
+                    <span class="agent-num">7</span>
+                    <strong>Coordinator Agent</strong>
+                  </div>
+                  <p class="agent-badge-desc">Orchestrates all six agents into a unified, timezone-aware (Asia/Kolkata) scheduling pipeline.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 5. ANALYTICS VIEW -->
+        <section id="view-analytics" class="content-view">
+          <div class="analytics-grid">
+            <!-- Chart 1: Priority Distribution -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">Task Distribution by Priority</h3>
+              </div>
+              <div class="panel-body">
+                <div id="chart-priority" class="chart-box"></div>
+              </div>
+            </div>
+
+            <!-- Chart 2: Completion Progress -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">Productivity & Completion Rate</h3>
+              </div>
+              <div class="panel-body">
+                <div id="chart-completion" class="chart-box"></div>
+              </div>
+            </div>
+
+            <!-- Chart 3: Workload & Time Allocation -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">Workload Allocation (Minutes)</h3>
+              </div>
+              <div class="panel-body">
+                <div id="chart-workload" class="chart-box"></div>
+              </div>
+            </div>
+
+            <!-- Productivity Insights -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">Agent Optimization Insights</h3>
+              </div>
+              <div class="panel-body">
+                <div id="analytics-insights" class="insights-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 6. NOTIFICATION CENTER VIEW -->
+        <section id="view-notifications" class="content-view">
+          <div class="panel-card full-width">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Notification Center</h2>
+                <p class="panel-sub">Scheduled event reminders, delivered alerts, and overdue notifications.</p>
+              </div>
+              <div class="header-action-group">
+                <button class="btn-sm btn-outline" onclick="markAllNotificationsRead()">Mark All Read</button>
+                <button class="btn-sm btn-outline-danger" onclick="confirmClearNotificationHistory()">Clear History</button>
+              </div>
+            </div>
+
+            <div class="filter-tabs">
+              <button class="tab-btn active" data-notif-filter="all" onclick="filterNotifications('all')">All</button>
+              <button class="tab-btn" data-notif-filter="unread" onclick="filterNotifications('unread')">Unread</button>
+              <button class="tab-btn" data-notif-filter="upcoming" onclick="filterNotifications('upcoming')">Upcoming Reminders</button>
+              <button class="tab-btn" data-notif-filter="history" onclick="filterNotifications('history')">History</button>
+            </div>
+
+            <div class="panel-body">
+              <div id="notif-center-list" class="notif-center-list"></div>
+              <div id="notif-empty-state" class="empty-state" style="display: none;">
+                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <h3>No notifications</h3>
+                <p>All caught up! Future scheduled event reminders will appear here.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 7. SETTINGS & PROFILE VIEW -->
+        <section id="view-settings" class="content-view">
+          <div class="settings-grid">
+
+            <!-- Profile Settings -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">User Profile</h3>
+                <p class="panel-sub">Manage your personal information</p>
+              </div>
+              <div class="panel-body">
+                <form id="profile-form" onsubmit="handleProfileUpdate(event)">
+                  <div class="form-group">
+                    <label for="prof-name">Full Name</label>
+                    <input type="text" id="prof-name" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-email">Email Address</label>
+                    <input type="email" id="prof-email" required>
+                  </div>
+                  <button type="submit" class="btn-primary btn-sm">Save Profile Changes</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Security & Password -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">Change Password</h3>
+                <p class="panel-sub">Update your account credentials</p>
+              </div>
+              <div class="panel-body">
+                <form id="pw-change-form" onsubmit="handlePasswordChange(event)">
+                  <div class="form-group">
+                    <label for="prof-curr-pw">Current Password</label>
+                    <input type="password" id="prof-curr-pw" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-new-pw">New Password</label>
+                    <input type="password" id="prof-new-pw" required minlength="6">
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-conf-pw">Confirm New Password</label>
+                    <input type="password" id="prof-conf-pw" required minlength="6">
+                  </div>
+                  <button type="submit" class="btn-primary btn-sm">Update Password</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Notifications & Audio Controls (Feature 2 & 4) -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">Notification Preferences &amp; Sound</h3>
+                <p class="panel-sub">Configure reminders, in-app audio, and background delivery</p>
+              </div>
+              <div class="panel-body">
+                <form id="notif-settings-form" onsubmit="handleSettingsUpdate(event)">
+                  <div class="setting-row">
+                    <div>
+                      <strong>Enable Task &amp; Deadline Notifications</strong>
+                      <p class="setting-desc">Master toggle for background Web Push and in-app reminders</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="set-notif-enabled" checked>
+                      <span class="slider round"></span>
+                    </label>
+                  </div>
+
+                  <hr class="divider">
+
+                  <div class="setting-row">
+                    <div>
+                      <strong>In-App Sound Chime</strong>
+                      <p class="setting-desc">Plays when webpage is open; OS controls sound when webpage is closed</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="set-sound-enabled" checked>
+                      <span class="slider round"></span>
+                    </label>
+                  </div>
+
+                  <div class="form-group">
+                    <div class="label-row">
+                      <label for="set-sound-vol">In-App Chime Volume (<span id="vol-display">80%</span>)</label>
+                      <button type="button" class="btn-link-sm" onclick="testNotificationSound()">🔔 Test Chime</button>
+                    </div>
+                    <input type="range" id="set-sound-vol" min="0" max="1" step="0.05" value="0.8" oninput="updateVolumeLabel(this.value)">
+                  </div>
+
+                  <hr class="divider">
+
+                  <div class="form-group">
+                    <label for="set-reminder-lead">Default Reminder Lead Time</label>
+                    <select id="set-reminder-lead">
+                      <option value="5">5 minutes before start</option>
+                      <option value="10" selected>10 minutes before start</option>
+                      <option value="15">15 minutes before start</option>
+                      <option value="30">30 minutes before start</option>
+                      <option value="60">1 hour before start</option>
+                    </select>
+                  </div>
+
+                  <button type="submit" class="btn-primary btn-sm">Save Notification Preferences</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- System-Level Web Push Setup (Windows 11 & Android PWA) -->
+            <div class="panel-card full-width">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">System-Level Push Notifications (Windows &amp; Android)</h3>
+                  <p class="panel-sub">Receive native OS notifications even when SmartDay AI tabs are closed</p>
+                </div>
+                <div class="header-action-group" style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="btn-enable-push" class="btn-primary btn-sm" onclick="enablePushNotifications()">Enable Notifications</button>
+                  <button type="button" id="btn-disable-push" class="btn-outline-danger btn-sm" onclick="disablePushOnThisDevice()" style="display:none;">Unsubscribe Device</button>
+                  <button type="button" id="btn-test-push" class="btn-outline btn-sm" onclick="sendTestPushNotification()">Send Test Notification</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="push-status-grid">
+                  <div class="push-status-box">
+                    <span class="kpi-label">Browser Permission</span>
+                    <strong id="browser-perm-status">Checking...</strong>
+                  </div>
+                  <div class="push-status-box">
+                    <span class="kpi-label">Service Worker</span>
+                    <strong id="sw-status">Checking...</strong>
+                  </div>
+                  <div class="push-status-box">
+                    <span class="kpi-label">This Device Push Status</span>
+                    <strong id="push-sub-status">Checking...</strong>
+                  </div>
+                  <div class="push-status-box">
+                    <span class="kpi-label">Server VAPID Keys</span>
+                    <strong id="vapid-server-status">Checking...</strong>
+                  </div>
+                </div>
+
+                <div style="margin-top:16px;">
+                  <strong style="font-size:0.86rem;">Registered Devices for Your Account</strong>
+                  <div id="push-devices-list" class="push-devices-list" style="margin-top:8px;"></div>
+                </div>
+
+                <div class="push-guides-grid">
+                  <div class="push-guide-card">
+                    <h4>Windows 11 Setup (Chrome / Edge)</h4>
+                    <ol class="guide-steps">
+                      <li>Open SmartDay AI over HTTPS (or localhost) and click <strong>Enable Notifications</strong>, then click <strong>Allow</strong>.</li>
+                      <li>In Windows Settings &rarr; <strong>System &rarr; Notifications</strong>, confirm notifications are enabled for Chrome/Edge.</li>
+                      <li>Optional: Install as an app via browser address bar <strong>Install SmartDay AI</strong> icon.</li>
+                    </ol>
+                  </div>
+                  <div class="push-guide-card">
+                    <h4>Android Setup (Chrome PWA)</h4>
+                    <ol class="guide-steps">
+                      <li>Open the deployed <strong>HTTPS</strong> URL in Chrome on Android.</li>
+                      <li>Tap the <strong>⋮ menu &rarr; Install app</strong> (or <strong>Add to Home screen</strong>) to install as a PWA.</li>
+                      <li>Open the installed app, tap <strong>Enable Notifications</strong>, and allow notifications in Android App Info.</li>
+                    </ol>
+                  </div>
+                </div>
+
+                <p class="setting-desc" style="margin-top:12px;">
+                  <strong>Important OS Note:</strong> System notification sound and banner delivery are controlled by your OS and browser. Device Do Not Disturb / Focus Assist, battery optimization, or browser site-permission blocks cannot be bypassed by web apps.
+                </p>
+              </div>
+            </div>
+
+            <!-- Working Hours & Preferences -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3 class="panel-title">Scheduler Working Hours &amp; Timezone</h3>
+                <p class="panel-sub">Scheduler Agent places tasks within this time window</p>
+              </div>
+              <div class="panel-body">
+                <form id="work-hours-form" onsubmit="handleSettingsUpdate(event)">
+                  <div class="grid-2col">
+                    <div class="form-group">
+                      <label for="set-start-hour">Work Day Starts (Hour 0-23)</label>
+                      <input type="number" id="set-start-hour" min="0" max="23" value="8">
+                    </div>
+                    <div class="form-group">
+                      <label for="set-end-hour">Work Day Ends (Hour 1-24)</label>
+                      <input type="number" id="set-end-hour" min="1" max="24" value="20">
+                    </div>
+                  </div>
+                  <div class="grid-2col">
+                    <div class="form-group">
+                      <label for="set-timezone">Timezone</label>
+                      <select id="set-timezone">
+                        <option value="Asia/Kolkata" selected>Asia/Kolkata (IST, UTC+05:30)</option>
+                        <option value="UTC">UTC</option>
+                        <option value="America/New_York">America/New_York</option>
+                        <option value="Europe/London">Europe/London</option>
+                        <option value="Asia/Singapore">Asia/Singapore</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="set-theme">Theme Mode</label>
+                      <select id="set-theme">
+                        <option value="light">Pearl White (Light SaaS)</option>
+                        <option value="dark">Charcoal Slate (Dark Mode)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn-primary btn-sm">Save Working Hours</button>
+                </form>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+  <!-- MODAL: ADD / EDIT TASK -->
+  <div id="task-modal" class="modal-backdrop" style="display: none;" onclick="closeModalOnBackdrop(event, 'task-modal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">Create New Task</h3>
+        <button class="btn-icon-sm" onclick="closeTaskModal()" aria-label="Close Modal">&times;</button>
+      </div>
+      <form id="task-modal-form" onsubmit="handleTaskFormSubmit(event)">
+        <input type="hidden" id="task-edit-id" value="">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="task-title">Task Title *</label>
+            <input type="text" id="task-title" placeholder="e.g., Computer Networks Assignment" required>
+          </div>
+
+          <div class="form-group">
+            <label for="task-desc">Description (optional)</label>
+            <textarea id="task-desc" rows="2" placeholder="Details, notes, or resources..."></textarea>
+          </div>
+
+          <div class="grid-2col">
+            <div class="form-group">
+              <label for="task-priority">Priority Level</label>
+              <select id="task-priority">
+                <option value="high">High (Score +30)</option>
+                <option value="medium" selected>Medium (Score +20)</option>
+                <option value="low">Low (Score +10)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="task-duration">Duration (Minutes)</label>
+              <input type="number" id="task-duration" value="60" min="5" max="720" required>
+            </div>
+          </div>
+
+          <div class="grid-2col">
+            <div class="form-group">
+              <label for="task-deadline">Deadline (Urgency Agent)</label>
+              <input type="datetime-local" id="task-deadline">
+            </div>
+            <div class="form-group">
+              <label for="task-start">Fixed Start Time (Conflict Agent)</label>
+              <input type="datetime-local" id="task-start">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="task-reminder-lead">Event Reminder Alert</label>
+            <select id="task-reminder-lead">
+              <option value="5">5 minutes before start</option>
+              <option value="10" selected>10 minutes before start</option>
+              <option value="15">15 minutes before start</option>
+              <option value="30">30 minutes before start</option>
+              <option value="60">60 minutes before start</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeTaskModal()">Cancel</button>
+          <button type="submit" id="btn-save-task" class="btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
