@@ -52,11 +52,13 @@ def health_check(db: Session = Depends(get_db)):
             content={"status": "unhealthy", "database": str(exc)},
         )
 
+    diag = push_service.validate_vapid_configuration()
     return {
         "status": "ok",
         "database": db_status,
         "environment": config.ENVIRONMENT,
-        "vapid_configured": push_service.is_vapid_configured(),
+        "vapid_configured": diag["valid"],
+        "vapid_error": diag["error"],
         "default_timezone": config.DEFAULT_TIMEZONE,
     }
 

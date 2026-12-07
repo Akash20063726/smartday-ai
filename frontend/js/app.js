@@ -31,6 +31,7 @@ const State = {
   pushSubscription: null,
   vapidPublicKey: null,
   vapidConfigured: false,
+  vapidError: null,
 };
 
 // Cross-tab synchronization via BroadcastChannel
@@ -1141,14 +1142,52 @@ function completeTaskFromNotif(taskId, toastId) {
 
 // ==================== Web Push, Service Worker & Browser Notification API ====================
 function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
+  const clean = String(base64String || "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .replace(/\s+/g, "");
+  if (!clean || !/^[A-Za-z0-9\-_+/=]+$/.test(clean)) {
+    throw new Error("Invalid VAPID public key encoding received from server.");
+  }
+
+  const normalized = clean.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+  const padding = "=".repeat((4 - (normalized.length % 4)) % 4);
+  let rawData;
+  try {
+    rawData = window.atob(normalized + padding);
+  } catch (e) {
+    throw new Error("VAPID public key could not be base64-decoded.");
+  }
+
   const outputArray = new Uint8Array(rawData.length);
   for (let i = 0; i < rawData.length; ++i) {
     outputArray[i] = rawData.charCodeAt(i);
   }
+
+  if (outputArray.length === 32) {
+    throw new Error(
+      "Invalid VAPID public key: decoded to 32 bytes (looks like a private key instead of a 65-byte uncompressed public key)."
+    );
+  }
+  if (outputArray.length !== 65) {
+    throw new Error(
+      `Invalid VAPID public key length (${outputArray.length} bytes; expected 65 uncompressed P-256 bytes).`
+    );
+  }
+  if (outputArray[0] !== 0x04) {
+    throw new Error(
+      "Invalid VAPID public key format (expected uncompressed ECDSA P-256 point starting with 0x04)."
+    );
+  }
   return outputArray;
+}
+
+function uint8ArraysEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
 }
 
 function detectClientPlatform() {
@@ -1214,21 +1253,26 @@ async function refreshPushStatusUI() {
     swEl.textContent = State.swRegistration ? "Registered (/sw.js)" : ("serviceWorker" in navigator ? "Not registered" : "Unsupported");
   }
 
-  let serverStatus = { vapid_configured: false, subscriptions: [], active_subscription_count: 0 };
+  let serverStatus = { vapid_configured: false, vapid_error: null, subscriptions: [], active_subscription_count: 0 };
   try {
     const [vapidRes, statusRes] = await Promise.all([
       apiFetch("/api/push/vapid-public-key"),
       apiFetch("/api/push/status"),
     ]);
     State.vapidPublicKey = vapidRes.public_key;
-    State.vapidConfigured = vapidRes.configured;
+    State.vapidConfigured = Boolean(vapidRes.configured);
+    State.vapidError = vapidRes.error || statusRes.vapid_error || null;
     serverStatus = statusRes;
   } catch (err) {
     console.warn("Could not fetch push status:", err);
   }
 
   if (vapidEl) {
-    vapidEl.textContent = State.vapidConfigured ? "Configured (Ready)" : "Missing VAPID keys";
+    vapidEl.textContent = State.vapidConfigured
+      ? "Configured (Ready)"
+      : State.vapidError
+      ? "Invalid VAPID config"
+      : "Missing VAPID keys";
   }
 
   if (State.swRegistration) {
@@ -1257,10 +1301,13 @@ async function refreshPushStatusUI() {
 
   if (devicesEl) {
     const subs = serverStatus.subscriptions || [];
+    const errorNotice = !State.vapidConfigured && State.vapidError
+      ? `<div class="setting-desc" style="color:#dc2626;margin-bottom:8px;"><strong>Server VAPID Error:</strong> ${esc(State.vapidError)}</div>`
+      : "";
     if (subs.length === 0) {
-      devicesEl.innerHTML = `<div class="setting-desc">No devices subscribed yet. Click <strong>Enable Notifications</strong> above on your Windows PC or Android phone.</div>`;
+      devicesEl.innerHTML = `${errorNotice}<div class="setting-desc">No devices subscribed yet. Click <strong>Enable Notifications</strong> above on your Windows PC or Android phone.</div>`;
     } else {
-      devicesEl.innerHTML = subs.map((s) => `
+      devicesEl.innerHTML = errorNotice + subs.map((s) => `
         <div class="push-device-item">
           <div>
             <strong>${esc(s.device_label)}</strong>
@@ -1311,19 +1358,40 @@ async function enablePushNotifications() {
     const vapidRes = await apiFetch("/api/push/vapid-public-key");
     if (!vapidRes.configured || !vapidRes.public_key) {
       showToast({
-        title: "Server VAPID Keys Missing",
-        message: "Browser permission granted, but VAPID keys are not set on the server yet.",
+        title: "Server VAPID Configuration Error",
+        message: vapidRes.error || "Browser permission granted, but VAPID keys are not set on the server yet.",
         type: "conflict",
       });
       await refreshPushStatusUI();
       return;
     }
 
+    let applicationServerKey;
+    try {
+      applicationServerKey = urlBase64ToUint8Array(vapidRes.public_key);
+    } catch (keyErr) {
+      showToast({
+        title: "Invalid VAPID Public Key",
+        message: keyErr.message,
+        type: "overdue",
+      });
+      await refreshPushStatusUI();
+      return;
+    }
+
     let sub = await State.swRegistration.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      const existingKey = new Uint8Array(sub.options.applicationServerKey);
+      if (!uint8ArraysEqual(existingKey, applicationServerKey)) {
+        // Server VAPID keys changed or were corrected; replace stale browser subscription cleanly
+        await sub.unsubscribe();
+        sub = null;
+      }
+    }
     if (!sub) {
       sub = await State.swRegistration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidRes.public_key),
+        applicationServerKey,
       });
     }
 
@@ -1349,7 +1417,11 @@ async function enablePushNotifications() {
     });
   } catch (err) {
     console.error("Push subscription error:", err);
-    showToast({ title: "Push Setup Failed", message: err.message, type: "overdue" });
+    const msg = String(err && err.message ? err.message : err);
+    const friendlyMsg = msg.toLowerCase().includes("applicationserverkey")
+      ? "The server VAPID_PUBLIC_KEY is invalid for PushManager. Ensure Render uses an unpadded 87-char base64url public key generated by generate_vapid.py."
+      : msg;
+    showToast({ title: "Push Setup Failed", message: friendlyMsg, type: "overdue" });
   }
 }
 

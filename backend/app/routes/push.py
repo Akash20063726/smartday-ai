@@ -14,11 +14,13 @@ router = APIRouter(prefix="/api/push", tags=["push"])
 
 @router.get("/vapid-public-key")
 def get_vapid_public_key():
-    """Exposes only the public VAPID applicationServerKey (never the private key)."""
-    configured = push_service.is_vapid_configured()
+    """Exposes only the validated canonical base64url VAPID public key (never the private key)."""
+    diag = push_service.validate_vapid_configuration()
     return {
-        "configured": configured,
-        "public_key": config.VAPID_PUBLIC_KEY if configured else None,
+        "configured": diag["valid"],
+        "public_key": diag["public_key"] if diag["valid"] else None,
+        "key_length_bytes": 65 if diag["valid"] else 0,
+        "error": diag["error"],
     }
 
 
@@ -30,8 +32,10 @@ def get_push_status(
     """Returns Web Push status and registered devices for the authenticated user."""
     settings = db.query(UserSettings).filter(UserSettings.user_id == current_user.id).first()
     subs = push_service.list_user_subscriptions(current_user.id, db, active_only=True)
+    diag = push_service.validate_vapid_configuration()
     return {
-        "vapid_configured": push_service.is_vapid_configured(),
+        "vapid_configured": diag["valid"],
+        "vapid_error": diag["error"],
         "notification_enabled": settings.notification_enabled if settings else True,
         "active_subscription_count": len(subs),
         "subscriptions": [PushSubscriptionOut.model_validate(s).model_dump(mode="json") for s in subs],
@@ -89,10 +93,11 @@ def send_test_push(
     db: Session = Depends(get_db),
 ):
     """Sends a real test push notification via pywebpush to all subscribed devices of the user."""
-    if not push_service.is_vapid_configured():
+    diag = push_service.validate_vapid_configuration()
+    if not diag["valid"]:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="VAPID keys are not configured on the server. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.",
+            detail=diag["error"] or "VAPID keys are not configured on the server. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.",
         )
 
     settings = db.query(UserSettings).filter(UserSettings.user_id == current_user.id).first()

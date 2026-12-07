@@ -425,3 +425,83 @@ def test_p5_9_seven_agents_coordinator_preserved(client):
     chat = client.post("/api/assistant/chat", json={"message": "How do the 7 agents work?"}, headers=headers)
     assert chat.status_code == 200
     assert "Coordinator Agent" in chat.json()["reply"]
+
+
+def test_p5_10_vapid_normalization_variants(client, monkeypatch):
+    """Quotes, whitespace, KEY= prefix, PEM, and SPKI DER VAPID formats normalize to 65-byte base64url."""
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from py_vapid import Vapid
+
+    pub, priv = generate_vapid_keypair()
+    v = Vapid.from_string(priv)
+    der_pub = v.public_key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    pem_pub = v.public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+    pem_priv = v.private_key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ).decode()
+    der_b64 = base64.b64encode(der_pub).decode()
+
+    # Case 1: Quoted, whitespace, KEY= prefix, padded standard base64
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", f' VAPID_PUBLIC_KEY="{pub}=" \n')
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", f" 'VAPID_PRIVATE_KEY={priv}' ")
+    res1 = client.get("/api/push/vapid-public-key")
+    assert res1.status_code == 200
+    assert res1.json()["configured"] is True
+    assert res1.json()["public_key"] == pub
+    assert res1.json()["key_length_bytes"] == 65
+    assert priv not in res1.text
+
+    # Case 2: SPKI DER public key (91 bytes -> 65 bytes X9.62) + PEM private key with literal \n
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", der_b64)
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", pem_priv.replace("\n", "\\n"))
+    res2 = client.get("/api/push/vapid-public-key")
+    assert res2.status_code == 200
+    assert res2.json()["configured"] is True
+    assert res2.json()["public_key"] == pub
+
+    # Case 3: PEM public key
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", pem_pub)
+    res3 = client.get("/api/push/vapid-public-key")
+    assert res3.status_code == 200
+    assert res3.json()["configured"] is True
+    assert res3.json()["public_key"] == pub
+
+
+def test_p5_11_vapid_rejects_swapped_mismatched_and_invalid_keys(client, monkeypatch):
+    """Swapped keys, mismatched pairs, and invalid strings fail safely without leaking secrets."""
+    pub1, priv1 = generate_vapid_keypair()
+    pub2, priv2 = generate_vapid_keypair()
+
+    # Swapped keys (32-byte private key placed in VAPID_PUBLIC_KEY)
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", priv1)
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", pub1)
+    swapped = client.get("/api/push/vapid-public-key")
+    assert swapped.status_code == 200
+    sdata = swapped.json()
+    assert sdata["configured"] is False
+    assert sdata["public_key"] is None
+    assert "32 bytes" in sdata["error"]
+    assert priv1 not in swapped.text
+
+    # Mismatched keypair
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", pub1)
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", priv2)
+    mismatch = client.get("/api/push/vapid-public-key")
+    assert mismatch.status_code == 200
+    mdata = mismatch.json()
+    assert mdata["configured"] is False
+    assert mdata["public_key"] is None
+    assert "does not match" in mdata["error"]
+    assert priv2 not in mismatch.text
+
+    # Placeholder / garbage string
+    monkeypatch.setattr(config, "VAPID_PUBLIC_KEY", "your_vapid_public_key_here")
+    monkeypatch.setattr(config, "VAPID_PRIVATE_KEY", priv1)
+    bad = client.get("/api/push/vapid-public-key")
+    assert bad.status_code == 200
+    assert bad.json()["configured"] is False
+    assert bad.json()["public_key"] is None
+    assert priv1 not in bad.text

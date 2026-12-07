@@ -40,9 +40,23 @@ elif IS_PRODUCTION:
 else:
     ALLOWED_ORIGINS = ["*"]
 
+def clean_env_secret(raw_value: str, env_prefix: str = "", multiline_pem: bool = False) -> str:
+    """Safely strips surrounding quotes, whitespace, and accidental KEY= prefixes from env vars."""
+    val = (raw_value or "").strip()
+    while len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+        val = val[1:-1].strip()
+    if env_prefix and val.upper().startswith(f"{env_prefix.upper()}="):
+        val = val.split("=", 1)[1].strip()
+        while len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+            val = val[1:-1].strip()
+    if multiline_pem and "BEGIN" in val:
+        return val.replace("\\n", "\n").replace("\r", "").strip()
+    return "".join(val.replace("\\r", "").replace("\\n", "").split())
+
+
 # VAPID Web Push Keys
-VAPID_PUBLIC_KEY: str = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
-VAPID_PRIVATE_KEY: str = os.environ.get("VAPID_PRIVATE_KEY", "").strip().replace("\\n", "\n")
+VAPID_PUBLIC_KEY: str = clean_env_secret(os.environ.get("VAPID_PUBLIC_KEY", ""), "VAPID_PUBLIC_KEY", multiline_pem=True)
+VAPID_PRIVATE_KEY: str = clean_env_secret(os.environ.get("VAPID_PRIVATE_KEY", ""), "VAPID_PRIVATE_KEY", multiline_pem=True)
 
 _raw_claims = os.environ.get("VAPID_CLAIMS_EMAIL", "mailto:admin@smartday.ai").strip()
 if _raw_claims and not _raw_claims.startswith("mailto:"):
